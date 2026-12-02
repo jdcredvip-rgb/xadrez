@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xadrez contra o Mestre Vega</title>
+<script src="chess.js"></script>
+<style>
+:root{--bg:#f4efe6;--tx:#2a2118;--l:#ecd9b0;--d:#b5875a;--sel:#f6e05e;--mv:rgba(40,120,60,.55);--last:rgba(255,215,0,.45);--chk:#e0443a;--card:#fffaf0;--bd:#d8c9a8;--bt:#6b4a2b;--bttx:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1814;--tx:#f0e6d4;--card:#2a241d;--bd:#4a3f31;--bt:#a9784a}}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Georgia,'Times New Roman',serif}
+.w{max-width:480px;margin:0 auto;padding:12px}
+h1{font-size:1.25rem;margin:4px 0 8px;text-align:center}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+select,button{font:inherit;font-size:.9rem;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button{background:var(--bt);color:var(--bttx);border:0;cursor:pointer}
+#b{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border:3px solid var(--bt);border-radius:6px;overflow:hidden;user-select:none}
+.s{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(9.5vw,44px);line-height:1;cursor:pointer}
+.s.l{background:var(--l)}.s.d{background:var(--d)}
+.s.last{box-shadow:inset 0 0 0 100px var(--last)}.s.sel{box-shadow:inset 0 0 0 100px var(--sel)}
+.s.chk{box-shadow:inset 0 0 0 100px var(--chk)}
+.s.mv::after{content:"";width:30%;height:30%;border-radius:50%;background:var(--mv);position:absolute}
+.s.cap::after{width:86%;height:86%;background:none;border:4px solid var(--mv)}
+.pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}.pb{color:#111;text-shadow:0 0 1px #fff}
+.s.hint{box-shadow:inset 0 0 0 100px rgba(80,160,255,.55)}
+#sc{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:.95rem}#sc button{padding:4px 8px;font-size:.75rem;background:transparent;color:var(--tx);border:1px solid var(--bd)}
+:root[data-b="verde"]{--l:#eeeed2;--d:#769656}:root[data-b="azul"]{--l:#dee3e6;--d:#6d8aa8}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:10px}.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--bt);color:var(--bttx)}
+#help{display:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 14px 12px;line-height:1.55;font-size:.95rem}#help h2{font-size:1.05rem;margin:14px 0 4px}#help p{margin:4px 0}
+#st{margin:12px 0 6px;text-align:center;font-size:1.05rem;min-height:1.4em}
+#hist{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:.85rem;max-height:84px;overflow:auto;line-height:1.5}
+.w{max-width:560px;padding:6px;position:relative}
+h1,.tabs{display:none}
+.top{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.top button{padding:3px 10px;font-size:1rem;line-height:1.2}
+#sc{margin:0 0 0 auto;padding:0;border:0;background:none;font-size:.78rem;gap:2px 8px;flex-wrap:nowrap;white-space:nowrap}
+.bar{display:none;position:absolute;top:40px;left:6px;right:6px;z-index:5;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);margin:0}
+.bar.open{display:flex}
+.bar select,.bar button{flex:1 1 42%;font-size:.8rem;padding:5px 8px}
+.s{font-size:min(9.5vw,52px)}
+#st{margin:6px 0 4px;font-size:.92rem}
+#hist{max-height:48px;font-size:.78rem}
+#hb{margin:8px 0 0}
+:root{--vl:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='turbulence' baseFrequency='0.008 0.02' numOctaves='4' seed='7'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .42  0 0 0 0 .48  -4 0 0 0 .95'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");--vd:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='turbulence' baseFrequency='0.01 0.022' numOctaves='4' seed='19'/><feColorMatrix values='0 0 0 0 .9  0 0 0 0 .92  0 0 0 0 .95  -4 0 0 0 .8'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>")}
+:root[data-b="marmore"] .s.l{background-color:#ece8df;background-image:var(--vl);background-size:260% 260%}
+:root[data-b="marmore"] .s.d{background-color:#56625d;background-image:var(--vd);background-size:260% 260%}
+:root[data-b="marmore"] #b{border-color:#a29d92;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.pw,.pb{color:transparent;text-shadow:none;-webkit-background-clip:text;background-clip:text}
+.pw{background-image:var(--vl),linear-gradient(145deg,#fff,#e4e0d8 45%,#f7f5f0 70%,#cfcac0);background-size:180% 180%,100% 100%;filter:drop-shadow(0 0 .7px #000) drop-shadow(0 2px 1.5px rgba(0,0,0,.45))}
+.pb{background-image:var(--vd),linear-gradient(145deg,#0a0a0c,#33363c 45%,#111114 70%,#000);background-size:180% 180%,100% 100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.9)) drop-shadow(0 2px 1.5px rgba(0,0,0,.5))}
+</style></head><body><div class="w">
+<div class="top" id="top"><button id="mn" title="Menu">☰</button><button id="hn" title="Dica">💡</button></div>
+<div class="tabs"><button id="t1" class="on">♟ Jogo</button><button id="t2">❓ Ajuda</button></div>
+<div id="game">
+<div class="bar" id="menu">
+<select id="lv"><option value="1">Iniciante</option><option value="2">Intermediário</option><option value="3">Avançado</option><option value="4" selected>Mestre</option></select>
+<select id="co"><option value="w">Jogo de brancas</option><option value="b">Jogo de pretas</option></select>
+<button id="nw">Novo jogo</button><button id="un">Desfazer</button><button id="rs">Zerar placar</button><button id="ha">❓ Ajuda</button>
+<select id="th"><option value="marmore">Tabuleiro mármore</option><option value="madeira">Tabuleiro madeira</option><option value="verde">Tabuleiro verde</option><option value="azul">Tabuleiro azul</option></select>
+</div>
+<div id="sc"><span>Jogos <b id="sj">0</b></span><span>🏆 Vit. <b id="sv">0</b></span><span>😔 Der. <b id="sd">0</b></span><span>🤝 Emp. <b id="se">0</b></span></div>
+<div id="b"></div><div id="st"></div><div id="hist"></div>
+</div>
+<div id="help"><button id="hb">← Voltar ao jogo</button>
+<h2>Como jogar aqui</h2>
+<p>Toque numa peça sua para ver as jogadas possíveis (pontos verdes) e toque no destino. O botão <b>Dica</b> mostra em azul o melhor lance que o computador enxerga para você.</p>
+<h2>Objetivo</h2>
+<p>Dar <b>xeque-mate</b> no rei adversário: ele está ameaçado e não existe nenhuma jogada que o salve.</p>
+<h2>Como cada peça se move</h2>
+<p>♚ <b>Rei</b>: uma casa em qualquer direção. ♛ <b>Dama</b>: quantas casas quiser, em linha reta ou diagonal. ♜ <b>Torre</b>: em linha reta. ♝ <b>Bispo</b>: na diagonal. ♞ <b>Cavalo</b>: em “L” e pode pular peças. ♟ <b>Peão</b>: avança uma casa (duas no primeiro lance) e captura na diagonal.</p>
+<h2>Xeque</h2>
+<p>Quando o rei está sob ataque. Você é obrigado a sair do xeque: mover o rei, bloquear o ataque ou capturar a peça atacante. A casa do rei fica vermelha.</p>
+<h2>Xeque-mate</h2>
+<p>É um xeque sem defesa possível. A partida termina e quem deu o xeque-mate vence.</p>
+<h2>Roque</h2>
+<p>Lance especial que move o rei duas casas em direção a uma torre, e a torre pula para o outro lado do rei. Só vale se: o rei e a torre ainda não se moveram, não há peças entre eles, o rei não está em xeque e não passa nem chega a uma casa atacada. Neste jogo, toque no rei e depois na casa dois passos ao lado.</p>
+<h2>En passant</h2>
+<p>Se um peão adversário avança duas casas e para ao lado do seu peão, você pode capturá-lo como se ele tivesse andado só uma casa. Mas isso só vale <b>no lance imediatamente seguinte</b>. Seu peão vai para a casa que o adversário “pulou”.</p>
+<h2>Promoção</h2>
+<p>Quando um peão chega à última fileira do tabuleiro, ele vira outra peça. Neste jogo a promoção é automática para <b>dama</b>, a peça mais forte.</p>
+<h2>Empates</h2>
+<p><b>Afogamento</b>: quem tem a vez não está em xeque, mas também não tem nenhum lance legal.</p>
+<p><b>Repetição tripla</b>: a mesma posição aparece três vezes.</p>
+<p><b>Regra dos 50 lances</b>: 50 lances de cada lado sem captura nem movimento de peão.</p>
+<p><b>Material insuficiente</b>: não sobrou força para dar mate (por exemplo, rei contra rei, ou rei e bispo contra rei).</p>
+</div>
+</div>
+<script>
+var g=new Chess(),me='w',sel=null,tg=[],last=null,busy=false,hint=null;
+var V={p:100,n:320,b:330,r:500,q:900,k:0},G={p:'♟︎',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+var $=function(i){return document.getElementById(i)};
+function sq(r,c){return 'abcdefgh'[c]+(8-r)}
+function draw(){
+ var h='',bd=g.board(),kp=null;
+ if(g.in_check()){for(var r=0;r<8;r++)for(var c=0;c<8;c++){var p=bd[r][c];if(p&&p.type=='k'&&p.color==g.turn())kp=sq(r,c)}}
+ for(var i=0;i<64;i++){
+  var r=me=='w'?(i>>3):7-(i>>3),c=me=='w'?(i&7):7-(i&7),n=sq(r,c),p=bd[r][c];
+  var cl='s '+((r+c)%2?'d':'l');
+  if(last&&(n==last.from||n==last.to))cl+=' last';
+  if(n==sel)cl+=' sel';
+  if(hint&&(n==hint.from||n==hint.to))cl+=' hint';
+  if(n==kp)cl+=' chk';
+  if(tg.indexOf(n)>=0)cl+=p?' cap':' mv';
+  h+='<div class="'+cl+'" data-n="'+n+'" style="background-position:'+(i*37%100)+'% '+(i*53%100)+'%">'+(p?'<span class="'+(p.color=='w'?'pw':'pb')+'">'+G[p.type]+'</span>':'')+'</div>';
+ }
+ $('b').innerHTML=h;
+ var hs=g.history();$('hist').textContent=hs.length?hs.map(function(m,i){return (i%2?'':(i/2+1|0)+'. ')+m}).join(' '):'Nenhum lance ainda.';
+ $('hist').scrollTop=1e5;
+ var s;
+ if(g.in_checkmate())s=g.turn()==me?'Xeque-mate. O Mestre Vega venceu. 😔':'Xeque-mate! Você venceu o Mestre! 🏆';
+ else if(g.in_stalemate())s='Empate por afogamento.';
+ else if(g.in_threefold_repetition())s='Empate por repetição.';
+ else if(g.insufficient_material())s='Empate por material insuficiente.';
+ else if(g.in_draw())s='Empate.';
+ else if(busy)s='Mestre Vega está pensando…';
+ else s='Sua vez'+(g.in_check()?' (você está em xeque!)':'')+'.';
+ $('st').textContent=s;
+ if(g.game_over()&&!cnt){cnt=true;reg()}
+}
+$('b').onclick=function(e){
+ var t=e.target.closest('.s');if(!t||busy||g.game_over()||g.turn()!=me)return;
+ var n=t.dataset.n;
+ if(sel&&tg.indexOf(n)>=0){play({from:sel,to:n,promotion:'q'});return}
+ var p=g.get(n);
+ if(p&&p.color==me){sel=n;tg=g.moves({square:n,verbose:true}).map(function(m){return m.to})}else{sel=null;tg=[]}
+ draw();
+};
+function play(m){
+ var mv=g.move(m);last={from:mv.from,to:mv.to};sel=null;tg=[];hint=null;
+ if(!g.game_over()){busy=true;draw();setTimeout(npc,60)}else draw();
+}
+function npc(){
+ var L=+$('lv').value,cf={1:[1,300,.4],2:[2,800,.12],3:[3,2000,0],4:[6,3500,0]}[L];
+ var m=best(cf[0],cf[1],L==1?150:L==2?40:0);
+ if(m){var mv=g.move(m);last={from:mv.from,to:mv.to}}
+ busy=false;draw();
+}
+/* ---- engine ---- */
+function ev(){
+ var bd=g.board(),s=0;
+ for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+  var p=bd[r][c];if(!p)continue;
+  var v=V[p.type],ct=7-Math.abs(2*c-7)/2*1-Math.abs(2*r-7)/2*1;
+  var rk=p.color=='w'?7-r:r;
+  if(p.type=='n'||p.type=='b')v+=ct*5;
+  else if(p.type=='p')v+=rk*7+(c>2&&c<5?rk*3:0);
+  else if(p.type=='k')v+=(rk==0?18:-10)+(c==6||c==2?10:0);
+  else if(p.type=='q')v+=ct;
+  else if(p.type=='r')v+=(rk==6?15:0);
+  s+=p.color=='w'?v:-v;
+ }
+ return g.turn()=='w'?s:-s;
+}
+function ord(ms){
+ ms.forEach(function(m){m.o=(m.captured?1000+10*V[m.captured]-V[m.piece]:0)+(m.promotion?800:0)});
+ ms.sort(function(a,b){return b.o-a.o});return ms;
+}
+function mk(m){return g.move({from:m.from,to:m.to,promotion:m.promotion})}
+var dl=0,nd=0;
+function qs(a,b){
+ if((++nd&1023)==0&&Date.now()>dl)throw 0;
+ var st=ev();if(st>=b)return b;if(st>a)a=st;
+ var ms=ord(g.moves({verbose:true}).filter(function(m){return m.captured||m.promotion}));
+ for(var i=0;i<ms.length;i++){mk(ms[i]);var s=-qs(-b,-a);g.undo();if(s>=b)return b;if(s>a)a=s}
+ return a;
+}
+function ab(d,a,b,ply){
+ if((++nd&1023)==0&&Date.now()>dl)throw 0;
+ var ms=g.moves({verbose:true});
+ if(!ms.length)return g.in_check()?-30000+ply:0;
+ if(g.insufficient_material()||g.in_threefold_repetition())return 0;
+ if(d<=0)return qs(a,b);
+ ord(ms);
+ for(var i=0;i<ms.length;i++){mk(ms[i]);var s=-ab(d-1,-b,-a,ply+1);g.undo();if(s>=b)return b;if(s>a)a=s}
+ return a;
+}
+function best(maxD,ms,noise){
+ var all=ord(g.moves({verbose:true}));if(!all.length)return null;
+ var bm=all[0];dl=Date.now()+ms;nd=0;
+ for(var d=1;d<=maxD;d++){
+  try{
+   var cur=null,a=-1e5;
+   for(var i=0;i<all.length;i++){
+    mk(all[i]);var s=-ab(d-1,-1e5,-a,1)+(noise?Math.random()*noise:0);g.undo();
+    all[i].sc=s;if(s>a){a=s;cur=all[i]}
+   }
+   bm=cur;all.sort(function(x,y){return y.sc-x.sc});
+   if(a>29000)break;
+  }catch(e){break}
+ }
+ return bm;
+}
+var cnt=false,ST={j:0,v:0,d:0,e:0};
+try{var sv=JSON.parse(localStorage.getItem('xadrezST'));if(sv&&sv.j>=0)ST=sv}catch(e){}
+function show(){$('sj').textContent=ST.j;$('sv').textContent=ST.v;$('sd').textContent=ST.d;$('se').textContent=ST.e}
+function sv2(){try{localStorage.setItem('xadrezST',JSON.stringify(ST))}catch(e){}show()}
+function reg(){ST.j++;if(g.in_checkmate()){if(g.turn()==me)ST.d++;else ST.v++}else ST.e++;sv2()}
+/* ---- controles ---- */
+function nova(){
+ g=new Chess();me=$('co').value;cnt=false;hint=null;sel=null;tg=[];last=null;busy=false;draw();
+ if(me=='b'){busy=true;draw();setTimeout(npc,200)}
+}
+$('nw').onclick=nova;$('co').onchange=nova;
+show();$('rs').onclick=function(){ST={j:0,v:0,d:0,e:0};sv2()};
+$('top').appendChild($('sc'));document.documentElement.dataset.b='marmore';
+$('mn').onclick=function(){if($('help').style.display=='block'){aba(0);return}$('menu').classList.toggle('open')};
+$('ha').onclick=function(){$('menu').classList.remove('open');aba(1)};
+$('hb').onclick=function(){aba(0)};
+$('menu').addEventListener('click',function(e){if(e.target.tagName=='BUTTON'&&e.target.id!='ha')this.classList.remove('open')});
+$('menu').addEventListener('change',function(){this.classList.remove('open')});
+function aba(h){$('game').style.display=h?'none':'';$('help').style.display=h?'block':'none';$('t1').className=h?'':'on';$('t2').className=h?'on':''}
+$('t1').onclick=function(){aba(0)};$('t2').onclick=function(){aba(1)};
+$('th').onchange=function(){document.documentElement.dataset.b=this.value};
+$('hn').onclick=function(){if(busy||g.game_over()||g.turn()!=me)return;var m=best(3,1500,0);if(m){hint={from:m.from,to:m.to};sel=null;tg=[];draw();$('st').textContent='Dica: '+m.san+' (destacada em azul).'}};
+$('un').onclick=function(){
+ if(busy||g.game_over())return;g.undo();if(g.turn()!=me)g.undo();
+ last=null;sel=null;tg=[];hint=null;draw();
+};
+nova();
+</script></body></html>
