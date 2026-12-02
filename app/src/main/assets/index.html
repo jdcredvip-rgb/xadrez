@@ -40,6 +40,7 @@ h1,.tabs{display:none}
 #st{margin:6px 0 4px;font-size:.92rem}
 #hist{max-height:48px;font-size:.78rem}
 #hb{margin:8px 0 0}
+#ig{text-align:center;margin:10px 0 4px;font-size:.85rem}#ig a{color:var(--bt);font-weight:bold;text-decoration:none}
 :root{--vl:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='turbulence' baseFrequency='0.008 0.02' numOctaves='4' seed='7'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .42  0 0 0 0 .48  -4 0 0 0 .95'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");--vd:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='turbulence' baseFrequency='0.01 0.022' numOctaves='4' seed='19'/><feColorMatrix values='0 0 0 0 .9  0 0 0 0 .92  0 0 0 0 .95  -4 0 0 0 .8'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>")}
 :root[data-b="marmore"] .s.l{background-color:#ece8df;background-image:var(--vl);background-size:260% 260%}
 :root[data-b="marmore"] .s.d{background-color:#56625d;background-image:var(--vd);background-size:260% 260%}
@@ -59,6 +60,7 @@ h1,.tabs{display:none}
 </div>
 <div id="sc"><span>Jogos <b id="sj">0</b></span><span>🏆 Vit. <b id="sv">0</b></span><span>😔 Der. <b id="sd">0</b></span><span>🤝 Emp. <b id="se">0</b></span></div>
 <div id="b"></div><div id="st"></div><div id="hist"></div>
+<div id="ig">📸 Instagram: <a href="https://www.instagram.com/janilson.da.silva/">@janilson.da.silva</a></div>
 </div>
 <div id="help"><button id="hb">← Voltar ao jogo</button>
 <h2>Como jogar aqui</h2>
@@ -130,8 +132,10 @@ function play(m){
 }
 function npc(){
  var L=+$('lv').value,cf={1:[1,300,.4],2:[2,800,.12],3:[3,2000,0],4:[6,3500,0]}[L];
- var m=best(cf[0],cf[1],L==1?150:L==2?40:0);
- if(m){var mv=g.move(m);last={from:mv.from,to:mv.to}}
+ var m=null;
+ try{m=best(cf[0],cf[1],L==1?150:L==2?40:0)}catch(e){m=null}
+ if(!m){var al=g.moves({verbose:true});if(al.length)m=al[0]}
+ if(m){var mv=g.move({from:m.from,to:m.to,promotion:m.promotion});if(mv)last={from:mv.from,to:mv.to}}
  busy=false;draw();
 }
 /* ---- engine ---- */
@@ -157,17 +161,17 @@ function ord(ms){
 function mk(m){return g.move({from:m.from,to:m.to,promotion:m.promotion})}
 var dl=0,nd=0;
 function qs(a,b){
- if((++nd&1023)==0&&Date.now()>dl)throw 0;
+ if((++nd&255)==0&&Date.now()>dl)throw 0;
  var st=ev();if(st>=b)return b;if(st>a)a=st;
  var ms=ord(g.moves({verbose:true}).filter(function(m){return m.captured||m.promotion}));
  for(var i=0;i<ms.length;i++){mk(ms[i]);var s=-qs(-b,-a);g.undo();if(s>=b)return b;if(s>a)a=s}
  return a;
 }
 function ab(d,a,b,ply){
- if((++nd&1023)==0&&Date.now()>dl)throw 0;
+ if((++nd&255)==0&&Date.now()>dl)throw 0;
  var ms=g.moves({verbose:true});
  if(!ms.length)return g.in_check()?-30000+ply:0;
- if(g.insufficient_material()||g.in_threefold_repetition())return 0;
+ if(g.insufficient_material())return 0;
  if(d<=0)return qs(a,b);
  ord(ms);
  for(var i=0;i<ms.length;i++){mk(ms[i]);var s=-ab(d-1,-b,-a,ply+1);g.undo();if(s>=b)return b;if(s>a)a=s}
@@ -175,7 +179,7 @@ function ab(d,a,b,ply){
 }
 function best(maxD,ms,noise){
  var all=ord(g.moves({verbose:true}));if(!all.length)return null;
- var bm=all[0];dl=Date.now()+ms;nd=0;
+ var bm=all[0],hl=g.history().length;dl=Date.now()+ms;nd=0;
  for(var d=1;d<=maxD;d++){
   try{
    var cur=null,a=-1e5;
@@ -185,8 +189,9 @@ function best(maxD,ms,noise){
    }
    bm=cur;all.sort(function(x,y){return y.sc-x.sc});
    if(a>29000)break;
-  }catch(e){break}
+  }catch(e){while(g.history().length>hl)g.undo();break}
  }
+ while(g.history().length>hl)g.undo();
  return bm;
 }
 var cnt=false,ST={j:0,v:0,d:0,e:0};
